@@ -1,0 +1,90 @@
+version: "3.9"
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: library-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql-init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  user-service:
+    build: ./user-service
+    ports: ["8081:8081"]
+    depends_on: { mysql: { condition: service_healthy } }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/library_users?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+
+  book-service:
+    build: ./book-service
+    ports: ["8082:8082"]
+    depends_on: { mysql: { condition: service_healthy } }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/library_books?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      CATALOG_SERVICE_URL: http://catalog-service:8084
+
+  catalog-service:
+    build: ./catalog-service
+    ports: ["8084:8084"]
+    depends_on: { mysql: { condition: service_healthy } }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/library_catalog?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+
+  notification-service:
+    build: ./notification-service
+    ports: ["8085:8085"]
+    depends_on: { mysql: { condition: service_healthy } }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/library_notifications?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+
+  borrowing-service:
+    build: ./borrowing-service
+    ports: ["8083:8083"]
+    depends_on:
+      mysql: { condition: service_healthy }
+      user-service: { condition: service_started }
+      book-service: { condition: service_started }
+      catalog-service: { condition: service_started }
+      notification-service: { condition: service_started }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/library_borrowing?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      USER_SERVICE_URL: http://user-service:8081
+      BOOK_SERVICE_URL: http://book-service:8082
+      CATALOG_SERVICE_URL: http://catalog-service:8084
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+
+  api-gateway:
+    build: ./api-gateway
+    ports: ["8080:8080"]
+    depends_on:
+      - user-service
+      - book-service
+      - borrowing-service
+      - catalog-service
+      - notification-service
+    environment:
+      USER_SERVICE_URL: http://user-service:8081
+      BOOK_SERVICE_URL: http://book-service:8082
+      BORROWING_SERVICE_URL: http://borrowing-service:8083
+      CATALOG_SERVICE_URL: http://catalog-service:8084
+      NOTIFICATION_SERVICE_URL: http://notification-service:8085
+volumes:
+  mysql_data:

@@ -1,0 +1,1 @@
+package com.library.catalogservice;import org.springframework.data.jpa.repository.JpaRepository;import java.util.*;public interface CatalogRepository extends JpaRepository<CatalogItem,Long>{List<CatalogItem> findByTitleContainingIgnoreCaseOrAuthorContainingIgnoreCaseOrCategoryContainingIgnoreCase(String t,String a,String c);}

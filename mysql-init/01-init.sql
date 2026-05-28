@@ -1,0 +1,5 @@
+CREATE DATABASE IF NOT EXISTS library_users;
+CREATE DATABASE IF NOT EXISTS library_books;
+CREATE DATABASE IF NOT EXISTS library_borrowing;
+CREATE DATABASE IF NOT EXISTS library_catalog;
+CREATE DATABASE IF NOT EXISTS library_notifications;

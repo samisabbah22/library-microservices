@@ -1,0 +1,1 @@
+package com.library.catalogservice;import jakarta.persistence.*;import lombok.*;@Entity @Data @NoArgsConstructor @AllArgsConstructor @Builder public class CatalogItem{@Id private Long bookId; private String title; private String author; private String category; private int availableCopies;}
